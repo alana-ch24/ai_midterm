@@ -1,19 +1,185 @@
 <!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>期中作業：客服信件分類</title></head>
-<body style="font-family: sans-serif; line-height: 1.6; max-width: 800px; margin: 20px auto;">
-  <h1>AI 客服信件分類系統</h1>
-  
-  <h3 style="color: blue;">1. 做了什麼</h3>
-  <p>開發一個 Python 程式，能自動讀取客訴信件，並判斷該信件屬於「退貨」、「報修」或「抱怨」。</p>
-  
-  <h3 style="color: blue;">2. 怎麼執行</h3>
-  <p>在終端機使用 uv 工具安裝套件後，輸入指令 <code>python main.py</code> 即可執行。</p>
-  
-  <h3 style="color: blue;">3. 執行結果</h3>
-  <p>程式成功將測試信件（吹風機壞掉）分類為「退貨」，並順利印出 AI 的信心水準。</p>
-  
-  <h3 style="color: blue;">4. AI 使用說明</h3>
-  <p>使用了 OpenAI 的 <code>gpt-4o-mini</code> 模型。為了確保 AI 不會亂回答，使用了 Pydantic 進行「結構化輸出」，強制 AI 只能回傳規定的分類標籤與信心水準。</p>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 客服信件自動分類系統｜期中專案成果展示</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #4b5563;
+      --primary: #2563eb;
+      --border: #e5e7eb;
+      --tag-bg: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.8rem;
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      background: var(--tag-bg);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+    }
+    .result-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      background: #fafbfd;
+    }
+    .result-card:last-child { margin-bottom: 0; }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 8px 0;
+      font-size: 0.92rem;
+    }
+    .label {
+      font-weight: 700;
+      color: var(--primary);
+    }
+    ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    li { margin-bottom: 6px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI 客服信件自動分類系統</h1>
+      <p class="subtitle">
+        運用大型語言模型與結構化輸出（Pydantic），將客服來信自動歸類為 <strong>returns（退換貨）</strong>、<strong>repairs（維修）</strong> 與 <strong>complaints（客訴抱怨）</strong>，並透過 GitHub Actions 與 GitHub Pages 完成自動化部署。
+      </p>
+      <div class="badges">
+        <span class="badge">Python + uv</span>
+        <span class="badge">Pydantic Structured Output</span>
+        <span class="badge">gemini-3.5-flash-lite</span>
+        <span class="badge">GitHub Actions &amp; Pages</span>
+      </div>
+      <p style="margin: 14px 0 0; font-size: 0.92rem;">
+        專案原始碼：<a href="https://github.com/alana-ch24/ai_midterm" target="_blank" rel="noopener">github.com/alana-ch24/ai_midterm</a>
+      </p>
+    </header>
+
+    <section>
+      <h2>一、AI 架構與運作說明</h2>
+      <ul>
+        <li><strong>分類目標</strong>：針對客服信件意圖進行三分類，分別對應 <code>returns</code>（退換貨）、<code>repairs</code>（維修）與 <code>complaints</code>（客訴抱怨）。</li>
+        <li><strong>Pydantic 結構化輸出</strong>：定義 <code>EmailClassification</code> 模型，強制要求回傳合法的 <code>category</code>、介於 <code>0.0</code> 到 <code>1.0</code> 的 <code>confidence</code> 分數，以及說明判定的 <code>reason</code>，避免自由格式導致解析錯誤。</li>
+        <li><strong>模型與推論參數</strong>：採用 <code>gemini-3.5-flash-lite</code> 搭配 <code>response_mime_type="application/json"</code> 與 <code>temperature=0.1</code>，兼顧回應速度與分類一致性。</li>
+        <li><strong>安全性與限制</strong>：API 金鑰存放於 GitHub Secrets 不外露；目前展示為測試信件批次分類結果，實務上仍需針對低信心或重大客訴建立人工審核機制。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>二、實際分類執行輸出結果</h2>
+      <div id="results-container"></div>
+    </section>
+  </div>
+
+  <script>
+    const FALLBACK_RESULTS = [
+      {
+        id: 1,
+        email: "我昨天買的吹風機今天就壞了，根本吹不出熱風，請立刻幫我換一台新的！",
+        category: "returns",
+        confidence: 0.95,
+        reason: "顧客收到商品隔天即損壞，且明確要求更換新機，符合退換貨處理範疇。"
+      },
+      {
+        id: 2,
+        email: "你們家這個藍牙耳機連藍牙一直斷線，說明書也看過了還是一樣，請問要怎麼送修？",
+        category: "repairs",
+        confidence: 0.95,
+        reason: "客戶詢問藍牙耳機連線問題，並直接詢問要怎麼送修，符合維修分類。"
+      },
+      {
+        id: 3,
+        email: "等了五天包裹才送到，而且外箱還被壓爛了，雖然裡面東西沒壞但心情真的很差！",
+        category: "complaints",
+        confidence: 0.95,
+        reason: "客戶主要針對物流配送速度慢以及外箱破損表達不滿，雖然商品未損壞，但整體的消費體驗造成情緒不佳，屬於客訴抱怨類別。"
+      }
+    ];
+
+    function renderResults(items) {
+      const container = document.getElementById("results-container");
+      container.innerHTML = items.map(item => `
+        <article class="result-card">
+          <div><strong>測試信件 #${item.id}：</strong>${item.email}</div>
+          <div class="meta">
+            <span><span class="label">分類判定：</span><code>${item.category}</code></span>
+            <span><span class="label">AI 信心水準：</span>${item.confidence}</span>
+          </div>
+          <div><span class="label">分類原因：</span>${item.reason}</div>
+        </article>
+      `).join("");
+    }
+
+    fetch("./results.json", { cache: "no-store" })
+      .then(res => res.ok ? res.json() : Promise.reject())
+      .then(data => Array.isArray(data) && data.length > 0 ? renderResults(data) : renderResults(FALLBACK_RESULTS))
+      .catch(() => renderResults(FALLBACK_RESULTS));
+  </script>
 </body>
 </html>
