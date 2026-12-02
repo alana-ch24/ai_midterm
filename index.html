@@ -88,7 +88,7 @@
       font-weight: 700;
       color: var(--primary);
     }
-    ul {
+    ul, ol {
       margin: 8px 0 0;
       padding-left: 20px;
     }
@@ -98,6 +98,20 @@
       padding: 2px 6px;
       border-radius: 4px;
       font-size: 0.9em;
+    }
+    pre {
+      background: #1f2937;
+      color: #f9fafb;
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+      margin: 10px 0;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
     }
     a { color: var(--primary); text-decoration: none; }
     a:hover { text-decoration: underline; }
@@ -122,18 +136,44 @@
     </header>
 
     <section>
-      <h2>一、AI 架構與運作說明</h2>
+      <h2>一、做了什麼（專案功能與架構）</h2>
       <ul>
-        <li><strong>分類目標</strong>：針對客服信件意圖進行三分類，分別對應 <code>returns</code>（退換貨）、<code>repairs</code>（維修）與 <code>complaints</code>（客訴抱怨）。</li>
+        <li><strong>客服信件三分類</strong>：針對客服信件意圖進行三分類，分別對應 <code>returns</code>（退換貨）、<code>repairs</code>（維修）與 <code>complaints</code>（客訴抱怨）。</li>
         <li><strong>Pydantic 結構化輸出</strong>：定義 <code>EmailClassification</code> 模型，強制要求回傳合法的 <code>category</code>、介於 <code>0.0</code> 到 <code>1.0</code> 的 <code>confidence</code> 分數，以及說明判定的 <code>reason</code>，避免自由格式導致解析錯誤。</li>
-        <li><strong>模型與推論參數</strong>：採用 <code>gemini-3.5-flash-lite</code> 搭配 <code>response_mime_type="application/json"</code> 與 <code>temperature=0.1</code>，兼顧回應速度與分類一致性。</li>
-        <li><strong>安全性與限制</strong>：API 金鑰存放於 GitHub Secrets 不外露；目前展示為測試信件批次分類結果，實務上仍需針對低信心或重大客訴建立人工審核機制。</li>
+        <li><strong>成果匯出與網頁呈現</strong>：執行後輸出 <code>results.json</code>，並透過 GitHub Actions 自動部署至 GitHub Pages 展示。</li>
       </ul>
     </section>
 
     <section>
-      <h2>二、實際分類執行輸出結果</h2>
+      <h2>二、怎麼執行（金鑰安全與執行步驟）</h2>
+      <ul>
+        <li><strong>金鑰安全規範</strong>：本機開發時將 API 金鑰放在 <code>.env</code>（已列入 <code>.gitignore</code>，不會推上 GitHub）；雲端部署時存放於 GitHub <strong>Repository Secrets</strong>，避免金鑰外洩。</li>
+        <li><strong>本機執行指令（使用 <code>uv</code>）</strong>：
+          <pre><code>uv pip install --system google-genai pydantic python-dotenv
+python main.py</code></pre>
+        </li>
+        <li><strong>GitHub Actions 自動部署</strong>：推送程式碼至 <code>main</code> 分支後，<code>.github/workflows/deploy.yml</code> 會自動安裝套件、執行 <code>python main.py</code> 產生分類結果，並將作品頁發布至 GitHub Pages。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>三、實際分類執行輸出結果</h2>
       <div id="results-container"></div>
+    </section>
+
+    <section>
+      <h2>四、AI 使用說明</h2>
+      <ul>
+        <li><strong>用了什麼工具</strong>：使用 Google GenAI SDK（<code>google-genai</code>）呼叫 <code>gemini-3.5-flash-lite</code> 模型，搭配 Pydantic 結構化輸出與 <code>temperature=0.1</code> 參數；開發過程搭配 AI 輔助排查設定問題。</li>
+        <li><strong>用在哪裡</strong>：用於 <code>main.py</code> 中對每封客服信件進行意圖分類、評估信心水準（<code>0.0</code> ~ <code>1.0</code>）與產出分類原因，並協助排查 GitHub Actions 套件安裝、環境變數注入與模型版本設定。</li>
+        <li><strong>自己修改或驗證了什麼</strong>：
+          <ol>
+            <li>排查並修正 GitHub Actions 缺少 <code>google-genai</code> 套件與環境變數未正確傳入導致的執行失敗。</li>
+            <li>將原本對新用戶停用的模型名稱更新為 <code>gemini-3.5-flash-lite</code>，並設定 <code>response_mime_type="application/json"</code> 與 Pydantic 驗證輸出格式。</li>
+            <li>實際執行 <code>python main.py</code> 驗證三筆測試信件皆穩定輸出 <code>returns</code>、<code>repairs</code>、<code>complaints</code> 與合理理由，並同步更新 <code>README.md</code> 與作品頁。</li>
+          </ol>
+        </li>
+      </ul>
     </section>
   </div>
 
