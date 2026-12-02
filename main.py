@@ -15,7 +15,7 @@ sample_emails = [
 
 print("=== 開始執行 AI 客服信件自動分類系統 ===")
 
-api_key = os.environ.get("GEMINI_API_KEY")
+api_key = os.environ.get("OPENAI_API_KEY")
 client = genai.Client(api_key=api_key)
 
 for idx, email in enumerate(sample_emails, start=1):
