@@ -1,3 +1,4 @@
+import json
 import os
 from typing import Literal
 from google import genai
@@ -29,6 +30,7 @@ def main() -> None:
         raise ValueError("找不到 API Key，請確認 GitHub Secrets 設定。")
 
     client = genai.Client(api_key=api_key)
+    records = []
 
     for idx, email_text in enumerate(TEST_EMAILS, start=1):
         print(f"【測試信件 #{idx}】")
@@ -47,8 +49,30 @@ def main() -> None:
             print(f"分類判定：{result.category}")
             print(f"AI 信心水準：{result.confidence}")
             print(f"分類原因：{result.reason}")
+            records.append(
+                {
+                    "id": idx,
+                    "email": email_text,
+                    "category": result.category,
+                    "confidence": result.confidence,
+                    "reason": result.reason,
+                }
+            )
         except Exception as exc:
             print(f"執行發生錯誤：{exc}")
+            records.append(
+                {
+                    "id": idx,
+                    "email": email_text,
+                    "category": "error",
+                    "confidence": 0.0,
+                    "reason": str(exc),
+                }
+            )
+
+    with open("results.json", "w", encoding="utf-8") as f:
+        json.dump(records, f, ensure_ascii=False, indent=2)
+    print("=== 已輸出 results.json ===")
 
 
 if __name__ == "__main__":
