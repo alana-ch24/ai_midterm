@@ -27,7 +27,7 @@ jobs:
       - name: Install uv and dependencies
         run: |
           pip install uv
-          uv pip install --system openai pydantic python-dotenv
+          uv pip install --system google-genai pydantic python-dotenv
 
       - name: Run AI Script
         env:
