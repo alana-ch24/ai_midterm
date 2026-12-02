@@ -1,6 +1,7 @@
 import os
 from pydantic import BaseModel
-from openai import OpenAI
+from google import genai
+from google.genai import types
 
 class EmailClassification(BaseModel):
     category: str
@@ -14,28 +15,23 @@ sample_emails = [
 
 print("=== 開始執行 AI 客服信件自動分類系統 ===")
 
-api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY")
-client = OpenAI(
-    api_key=api_key,
-    base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-)
+api_key = os.environ.get("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key)
 
 for idx, email in enumerate(sample_emails, start=1):
     print(f"\n【測試信件 #{idx}】")
     print(f"原始內容：{email}")
     try:
-        response = client.beta.chat.completions.parse(
+        response = client.models.generate_content(
             model="gemini-2.5-flash",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "你是一個專業的客服信件分類員。請將信件分類為：'退貨'、'報修'、或'抱怨'，並給出 0 到 1 之間的信心水準。",
-                },
-                {"role": "user", "content": email},
-            ],
-            response_format=EmailClassification,
+            contents=email,
+            config=types.GenerateContentConfig(
+                system_instruction="你是一個專業的客服信件分類員。請將信件分類為：'退貨'、'報修'、或'抱怨'，並給出 0 到 1 之間的信心水準。",
+                response_mime_type="application/json",
+                response_schema=EmailClassification,
+            ),
         )
-        result = response.choices[0].message.parsed
+        result = EmailClassification.model_validate_json(response.text)
         print(f"分類判定：{result.category}")
         print(f"AI 信心水準：{result.confidence}")
     except Exception as e:
